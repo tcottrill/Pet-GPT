@@ -130,7 +130,7 @@ if(PET_BUILD_GUI)
       PETGPT_VERSION_RC=${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},0)
     target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
   endfunction()
-  set(PET_GUI_SOURCES petemu/wx/crt_dialog.cpp petemu/wx/about.cpp
+  set(PET_GUI_SOURCES petemu/wx/crt_dialog.cpp petemu/wx/about.cpp petemu/wx/frame_pacer.cpp
     petemu/wx/keyboard_input.cpp petemu/petsrc/pet_keyboard_dialog.cpp
     petemu/emulator.cpp petemu/petsrc/pet_gl.cpp petemu/system/portable_paths.cpp
     petemu/system/host_view.cpp)

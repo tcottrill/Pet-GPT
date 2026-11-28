@@ -28,6 +28,7 @@
 #include "crt_dialog.h"
 #include "about.h"
 #include "frame_schedule.h"
+#include "frame_pacer.h"
 #include "fullscreen_cursor.h"
 #include "host_options.h"
 #include "system/host_view.h"
@@ -42,7 +43,9 @@
 #endif
 #endif
 #include <algorithm>
+#include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <memory>
 #include <functional>
 #include <vector>
@@ -57,6 +60,9 @@ enum {
     SaveState = RecentFirst + 100, LoadState, QuickSave, QuickLoad, OpenStates   // above the Recent range (kRecentMax ids)
 };
 constexpr int kRecentMax = 8;
+#ifdef __WXMSW__
+const UINT kPaceMessage = ::RegisterWindowMessageW(L"PetGptFramePace");   // posted by the pacer thread: due frame
+#endif
 wxString lastMessageTitle, lastMessageText; // most recent host_message, for tests
 class PetFrame;
 PetFrame* frame = nullptr;
@@ -439,7 +445,7 @@ public:
             if (!event.GetActive()) pointerHeld_ = false;
             RawInput_ReleaseAll(); if (!event.GetActive()) mixer_flush();
             UpdateCursor(true);
-            schedule_.Reset(Clock::now()); event.Skip();
+            ResetSchedule(); event.Skip();
         });
         Bind(wxEVT_MENU, &PetFrame::OnCommand, this);
         Bind(wxEVT_MENU_OPEN, [this](wxMenuEvent& event) { Pause(); UpdateMenus(); event.Skip(); });
@@ -467,7 +473,7 @@ public:
     void Pause() { if (paused_++ == 0) pause_audio(); RawInput_ReleaseAll(); mixer_flush(); }
     void Resume() {
         if (paused_ > 0 && --paused_ == 0) { mixer_flush(); restore_audio(); }
-        schedule_.Reset(Clock::now());
+        ResetSchedule();
     }
     void SetNote(const wxString& note) { titleNote_ = note; UpdateTitle(); }
     // Every way of loading software (dialog, drop, Recent, command line) comes through here.
@@ -488,6 +494,7 @@ protected:
     // A pad plugged in after launch: this only raises a flag that poll_joystick() acts on.
     WXLRESULT MSWWindowProc(WXUINT message, WXWPARAM wParam, WXLPARAM lParam) override {
         if (message == WM_DEVICECHANGE) joystick_device_change();
+        if (message == kPaceMessage) { OnPaceWake(); return 0; }
         return wxFrame::MSWWindowProc(message, wParam, lParam);
     }
 #endif
@@ -502,6 +509,15 @@ private:
     wxString screenshot_;
     std::string startupProgram_;
     FrameSchedule schedule_;
+    // The pacer thread wakes the UI thread at each frame deadline (wxTimer is only ~15.6 ms-grained on
+    // Windows); wakePending_ coalesces wakes so a busy UI thread never queues them. Declared before pacer_
+    // so the thread is gone before the flag is destroyed.
+    std::atomic<bool> wakePending_{false};
+    FramePacer pacer_;
+    struct TimingSample { long long tick, after; int count, source; };
+    std::vector<TimingSample> timing_;
+    std::string timingPath_;
+    Clock::time_point timingOrigin_{};
     int paused_ = 0, ram_ = 32, scale_ = 2, knob_ = 0, smokeFrames_ = 0, smokeTextAt_ = 0;
     bool ready_ = false, closing_ = false, smoke_ = false;
     bool userPaused_ = false;
@@ -665,8 +681,23 @@ private:
         if (pet_get_basic() == 1) ram_ = 8;
         if (pet_get_basic() == 8 || pet_get_basic() == 96) ram_ = 32;
         if (!startupProgram_.empty()) LoadPath(wxString::FromUTF8(startupProgram_));
-        UpdateMenus(); schedule_.Reset(Clock::now()); timer_.Start(4);
+        UpdateMenus(); timer_.Start(4);
+        if (const char* log = std::getenv("PET_TIMING_LOG")) { timingPath_ = log; timing_.reserve(1 << 16); }
+#ifdef __WXMSW__
+        const HWND hwnd = static_cast<HWND>(GetHWND());   // captured here: the pacer thread must not touch wx objects
+        pacer_.Start([this, hwnd] { if (!wakePending_.exchange(true) && !::PostMessageW(hwnd, kPaceMessage, 0, 0)) wakePending_ = false; });
+#else
+        pacer_.Start([this] { if (!wakePending_.exchange(true)) CallAfter([this] { OnPaceWake(); }); });
+#endif
+        ResetSchedule();
     }
+
+    // Restart the frame clock (no catch-up burst) and aim the pacer at it; idle states leave it disarmed.
+    void ResetSchedule() {
+        schedule_.Reset(Clock::now());
+        if (ready_ && !closing_ && !paused_ && !IsIconized()) pacer_.Arm(schedule_.Next()); else pacer_.Disarm();
+    }
+    void OnPaceWake() { wakePending_ = false; RunDueFrames(1); }   // clear first: a wake during the frame is not lost
 
     void Fail(const char* message) {
         applicationExitCode = 1; host_message("Pet-GPT startup", message, true); Close();
@@ -685,11 +716,23 @@ private:
 
     void OnTimer(wxTimerEvent&) {
         UpdateCursor(); // Wall-clock UI behavior must continue while emulation is paused.
-        if (!ready_ || closing_ || paused_ || IsIconized()) { schedule_.Reset(Clock::now()); return; }
+        RunDueFrames(0);
+    }
+
+    // source: 0 = wxTimer safety net, 1 = pacer. Both paths share this; Due() is 0 when nothing is due.
+    // PET_TIMING_LOG=<file> writes tick_us,count,after_swap_us,source (us since the first sample) on close.
+    void RunDueFrames(int source) {
+        if (!ready_ || closing_ || paused_ || IsIconized()) { schedule_.Reset(Clock::now()); pacer_.Disarm(); return; }
         bool dropped = false;
+        const auto entered = Clock::now();
         schedule_.SetPeriod(std::chrono::nanoseconds(emu_frame_nanos()));
-        const int count = schedule_.Due(Clock::now(), &dropped);
-        if (!count) return;
+        const int count = schedule_.Due(entered, &dropped);
+        if (!timingPath_.empty()) {
+            if (timing_.empty()) timingOrigin_ = entered;
+            const auto us = [this](Clock::time_point t) { return static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(t - timingOrigin_).count()); };
+            timing_.push_back({ us(entered), 0, count, source });
+        }
+        if (!count) { pacer_.Arm(schedule_.Next()); return; }
         if (dropped) mixer_flush();
         PrepareViewport();
         int ran = 0;
@@ -698,11 +741,14 @@ private:
             ++ran;
         }
         canvas_->SwapBuffers();
+        if (!timingPath_.empty()) timing_.back().after = static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - timingOrigin_).count());
+        pacer_.Arm(schedule_.Next());   // before the smoke check: it may Close(), which stops the pacer
         if (smoke_) {
             // Capture two frames after text reaches screen memory (the raster needs a finished frame to
             // show it), not at a fixed frame: the 8032 chimes before it draws and boots later than the rest.
             smokeFrames_ += ran;
             // Test aid: PET_SMOKE_FRAME=N captures at frame N instead, to check a program well after boot.
+            // Companion: PET_TIMING_LOG=<csv> records per-call frame timing (see RunDueFrames).
             static const int smokeAt = std::getenv("PET_SMOKE_FRAME") ? std::atoi(std::getenv("PET_SMOKE_FRAME")) : 0;
             if (smokeAt > 0) { if (smokeFrames_ >= smokeAt) { VerifySmokeFrame(); Close(); } return; }
             if (!smokeTextAt_) for (int a = 0x8000; a < 0x83E8 && !smokeTextAt_; ++a) if (pet_peek(a) != 0x20) smokeTextAt_ = smokeFrames_;
@@ -751,7 +797,7 @@ private:
         }
         ram_ = pet_get_ram();
         RefreshRomAvailability();
-        schedule_.Reset(Clock::now());          // no catch-up burst for the time spent in a dialog
+        ResetSchedule();                        // no catch-up burst for the time spent in a dialog
         if (crt_) crt_->Sync();                  // the persistence profile follows the model
         SetNote(wxString::FromUTF8(message));    // OnCommand then refreshes the model/RAM/50 Hz/speed menu checks
     }
@@ -866,7 +912,7 @@ private:
         // Consume the polled key as well as the wx event, so leaving fullscreen
         // cannot also type ESC into the PET on the following frame.
         RawInput_ReleaseKey(VK_ESCAPE);
-        ToggleFullscreen(); schedule_.Reset(Clock::now()); UpdateMenus();
+        ToggleFullscreen(); ResetSchedule(); UpdateMenus();
     }
 
     void UpdateMenus() {
@@ -1065,7 +1111,12 @@ private:
 
     void OnClose(wxCloseEvent&) {
         if (closing_) return;
-        closing_ = true; timer_.Stop(); RawInput_ReleaseAll(); mixer_flush();
+        closing_ = true; timer_.Stop(); pacer_.Stop(); RawInput_ReleaseAll(); mixer_flush();
+        if (!timingPath_.empty()) if (FILE* f = std::fopen(timingPath_.c_str(), "w")) {
+            std::fputs("tick_us,count,after_swap_us,source\n", f);
+            for (const auto& s : timing_) std::fprintf(f, "%lld,%d,%lld,%d\n", s.tick, s.count, s.count ? s.after : s.tick, s.source);
+            std::fclose(f);
+        }
         if (ready_) {
             if (!smoke_) {
                 set_config_int("video", "scale", scale_); set_config_bool("video", "fullscreen", IsFullScreen());

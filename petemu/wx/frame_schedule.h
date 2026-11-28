@@ -10,6 +10,7 @@ public:
     // Follows the emulated video frame; next_ is kept so a change never stalls or bursts.
     void SetPeriod(std::chrono::nanoseconds p) { if (p.count() > 0) period_ = p; }
     void Reset(Clock::time_point now) { next_ = now; }
+    Clock::time_point Next() const { return next_; }   // deadline of the next due frame
     int Due(Clock::time_point now, bool* dropped = nullptr) {
         if (dropped) *dropped = false;
         if (now < next_) return 0;
