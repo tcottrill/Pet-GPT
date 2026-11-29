@@ -169,7 +169,16 @@ cmake --build build/windows --parallel
 ctest --test-dir build/windows --output-on-failure
 ```
 
-Linux, after installing the packages listed in [porting and build notes](docs/porting.md):
+On Debian or Ubuntu, install the build packages first (PipeWire is optional, and
+`xvfb xauth` are only needed for headless tests):
+
+```sh
+sudo apt-get update
+sudo apt-get install build-essential cmake ninja-build pkg-config   libgtk-3-dev libgl1-mesa-dev libegl1-mesa-dev libasound2-dev   libwayland-dev wayland-protocols libxkbcommon-dev
+sudo apt-get install libpipewire-0.3-dev xvfb xauth
+```
+
+Then, on Linux:
 
 ```sh
 cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release
@@ -219,8 +228,7 @@ own folder, and dot-folders, are hidden on SteamOS), and a `README.txt` there sa
 what goes where. Resetting the settings folder never touches them. A folder from an
 older build, `~/.Pet-GPT`, is moved into this layout on first start; nothing that
 already exists is overwritten, and anything left over is listed in the log.
-User-supplied ROMs override installed resources. See
-[path selection](docs/porting.md#resources-settings-and-user-files) for details.
+User-supplied ROMs override installed resources.
 
 ### `roms/` — your Commodore ROM dumps (Pet-GPT ships none)
 
@@ -442,7 +450,7 @@ next command to type in the title bar.
 
 ## ⚙️ Configuration
 
-Settings are written to `pet.ini` in the selected writable data directory on exit. Portable installations can keep this beside the executable; see [path selection](docs/porting.md#resources-settings-and-user-files).
+Settings are written to `pet.ini` in the selected writable data directory on exit. Portable installations can keep this beside the executable; see Running above.
 
 On Windows, monitor selection uses the same `monitor_select` module as AAE:
 `1` is the OS primary display, and the remaining displays are numbered by their
@@ -501,7 +509,6 @@ Pet-GPT/
 ├─ .github/                   # CI workflow, issue and pull request templates
 ├─ cmake/                     # dependency configuration
 ├─ tools/                     # build, packaging and smoke-test helpers
-├─ docs/                      # porting.md (dependencies, paths, installation, verification), design notes
 ├─ images/                    # logo, screenshots, demo video
 ├─ packaging/                 # Linux desktop integration, icons, Flatpak metadata
 ├─ petemu/

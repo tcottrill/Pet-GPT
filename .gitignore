@@ -45,8 +45,8 @@ __pycache__/
 PetGPT/pet.ini
 screenshots/
 
-# Local design notes and plans (not published)
-docs/superpowers/
+# Local documents and notes (not published)
+docs/
 
 # Test sources (kept local, not published)
 petemu/tests/

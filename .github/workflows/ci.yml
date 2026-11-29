@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # Package list from docs/porting.md (Linux build) plus the Mesa DRI
+      # Package list from README.md (Linux build) plus the Mesa DRI
       # driver so the GL tests can create a context under Xvfb.
       - name: Install Linux build packages
         if: runner.os == 'Linux'

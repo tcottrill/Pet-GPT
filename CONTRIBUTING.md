@@ -10,7 +10,7 @@ If you need a program to show a bug, post a short BASIC listing or link to a fre
 
 ## Building
 
-CMake 3.24 or newer is the only supported build. The full build fetches wxWidgets (see `cmake/Dependencies.cmake`), so the first configure needs network access; pass `-DPET_WX_SOURCE=/path/to/wxWidgets` to use an existing checkout. Details are in [docs/porting.md](docs/porting.md).
+CMake 3.24 or newer is the only supported build. The full build fetches wxWidgets (see `cmake/Dependencies.cmake`), so the first configure needs network access; pass `-DPET_WX_SOURCE=/path/to/wxWidgets` to use an existing checkout.
 
 Windows (Visual Studio 2022, from the source root):
 
@@ -26,7 +26,7 @@ cmake --build build/windows --parallel
 ctest --test-dir build/windows --output-on-failure
 ```
 
-Linux (install the packages listed in docs/porting.md first):
+Linux (install the packages listed in [README.md](README.md) first):
 
 ```sh
 bash tools/build-linux.sh
@@ -56,7 +56,7 @@ This leaves out the GUI-dependent tests (frontend, keyboard, audio, paths, gamep
 
 ## Tests
 
-Run `ctest` as shown above. GUI tests need a desktop session; on a headless Linux machine use `xvfb-run -a ctest --test-dir build/linux --output-on-failure`. The frontend test reports a skip unless `PETGPT_DATA_DIR` points at a prepared data folder (see docs/porting.md).
+Run `ctest` as shown above. GUI tests need a desktop session; on a headless Linux machine use `xvfb-run -a ctest --test-dir build/linux --output-on-failure`. The frontend test reports a skip unless `PETGPT_DATA_DIR` points at a prepared data folder (one holding `pet.ini` and `roms/`).
 
 Tests that need real Commodore ROMs (`tape_rom_roundtrip`, `ieee_rom_drive`) are only registered when you configure with your own ROM folder:
 

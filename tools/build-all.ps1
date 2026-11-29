@@ -3,7 +3,7 @@
 #
 # Needs Visual Studio 2022 with the C++ tools, Inno Setup 6 (tools/build-installer.ps1) and,
 # for Linux, a WSL distribution with bash, curl, bzip2, bubblewrap and flatpak with the
-# org.freedesktop.Sdk//26.08 SDK (see docs/porting.md). -SkipLinux builds only Windows.
+# org.freedesktop.Sdk//26.08 SDK (see tools/package-flatpak.sh). -SkipLinux builds only Windows.
 #
 # -RomDir: your ROM sets (default x64/Release/roms), used only by the tests and smoke tests
 # on both systems. No release file contains ROMs.
