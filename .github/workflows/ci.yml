@@ -77,3 +77,31 @@ jobs:
       - name: Test (Linux, under Xvfb)
         if: runner.os == 'Linux'
         run: xvfb-run -a ctest --test-dir build/ci --output-on-failure
+
+      # Test builds to download from the run's page (Artifacts, at the bottom).
+      # Same contents as the portable release (tools/collect-release.ps1), no
+      # ROMs. Only reached when the build and tests pass.
+      - name: Collect build
+        shell: bash
+        run: |
+          version=$(sed -nE 's/^project\(\w+ VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          sha=$(git rev-parse --short HEAD)
+          if [ "$RUNNER_OS" = Windows ]; then os=windows-x64; exe=pet-gpt.exe; else os=linux-x86_64; exe=pet-gpt; fi
+          name="Pet-GPT-$version-$sha-$os"
+          stage="artifact/$name"
+          mkdir -p "$stage"
+          cp "dist/$exe" dist/download-roms.ps1 README.md THIRD-PARTY-NOTICES.md "$stage/"
+          cp LICENSE "$stage/LICENSE.txt"
+          cp build/ci/_deps/wx-src/docs/licence.txt "$stage/wxWidgets-licence.txt"
+          # An empty pet.ini beside the .exe turns on portable mode on Windows.
+          if [ "$RUNNER_OS" = Windows ]; then : > "$stage/pet.ini"; fi
+          # Linux: a tarball keeps the executable bit, which artifact zips drop.
+          if [ "$RUNNER_OS" = Linux ]; then tar -C artifact -czf "artifact/$name.tar.gz" "$name" && rm -rf "$stage"; fi
+          echo "ARTIFACT_NAME=$name" >> "$GITHUB_ENV"
+      - name: Upload build
+        uses: actions/upload-artifact@v5
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: artifact/
+          retention-days: 30
+          if-no-files-found: error
