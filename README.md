@@ -486,7 +486,8 @@ The CRT knobs are best set live from **View ▸ CRT Monitor Settings** (or F9 / 
 dumps the current values to the log as a paste-ready block.
 
 The four persistence settings (persistence, decay time, tail amount, tail decay) are stored per
-machine, because the tubes differ: the CBM 8296's glows for seconds, the others barely at all. They
+machine, because the tubes differ: the CBM 8296's glows for seconds, the others barely at all (they
+all start from the same defaults, tuned on the PET 4032). They
 are saved in `[video]` as `mono_persistence_m<id>` and so on (id 1, 2, 4, 8, 12 or 96, as in
 `[machine] basic`); the other CRT settings are shared by all machines.
 

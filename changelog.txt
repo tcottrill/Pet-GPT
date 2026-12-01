@@ -7,6 +7,9 @@ Behaviour change
   window it is the PET's ESC key (8032) and can be remapped like other keys.
   Use File > Exit or the window's close button. Launchers that relied on
   Escape to close the emulator need another way out.
+- The CRT persistence and bloom defaults for every machine except the CBM
+  8296 are now those tuned on the PET 4032: much less bloom and afterglow.
+  Values you have already saved in pet.ini are kept.
 
 Getting started
 - First start without ROMs opens a ROM setup window: it shows the ROM folder,
