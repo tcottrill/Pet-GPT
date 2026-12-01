@@ -6,11 +6,12 @@
 
 <p align="center">
   A modern, modular Commodore PET emulator for Windows and Linux — cycle-driven 6502, accurate
-  VIA&nbsp;6522 / PIA&nbsp;6520 I/O, full CB2 sound, a mono-monitor CRT shader,
-  <strong>six PET/CBM models</strong> from the original 2001 to the 80-column 8032 and the 8296,
+  VIA&nbsp;6522 / PIA&nbsp;6520 I/O, full CB2 sound, a mono-monitor CRT shader with
+  <strong>phosphor persistence and bloom</strong>, <strong>six PET/CBM models</strong> from the
+  original 2001 to the 80-column 8032 and the <strong>CBM&nbsp;8296</strong>, <strong>save states</strong>,
   <strong>.tap cassette playback</strong> and <strong>.t64</strong> loading, SNES&nbsp;user-port
   gamepad support, and a bug-fixed HLE IEEE-488 disk drive with <strong>.d64, .d71, .d80 and .d82</strong>
-  images. Now <strong>version&nbsp;2.7</strong>.
+  images. Now <strong>version&nbsp;3.0</strong>.
 </p>
 
 <p align="center">
@@ -34,11 +35,28 @@ https://github.com/user-attachments/assets/0e11d07d-d96a-43b2-86fe-575940d97524
 
 <sub>If the player above doesn't load (some mirrors strip it), <a href="images/PetGPT-Robots.mp4">click here to watch the video</a>.</sub>
 
+### 📸 New in 3.0: live CRT controls and save states
+
+<p align="center">
+  <img src="images/crt-menu.png" alt="View ▸ CRT Monitor Settings: blur, halation, scanlines, contrast, brightness, phosphor persistence and bloom, all live" width="520">
+</p>
+
+<p align="center">
+  <img src="images/file_menu.png" alt="File menu with Save State, Load State, Quick Save and Quick Load" width="32%">
+  <img src="images/machine-menu.png" alt="Machine menu with six models from the PET 2001 to the CBM 8296, and 50 Hz video" width="32%">
+  <img src="images/view_menu.png" alt="View menu with scale presets, fullscreen, CRT toggle, monitor colour and CRT Monitor Settings" width="32%">
+</p>
+
+<p align="center"><sub>CRT Monitor Settings · File menu with save states · Machine menu with all six models · View menu</sub></p>
+
 ---
 
 ## 🚀 Quick start
 
-1. Download the latest release zip from the [GitHub Releases page](https://github.com/tcottrill/Pet-GPT/releases) and unzip it anywhere.
+1. Download the latest release from the [GitHub Releases page](https://github.com/tcottrill/Pet-GPT/releases):
+   the Windows installer (`…-windows-x64-setup.exe`, no administrator rights needed), the portable
+   Windows zip (unzip anywhere; it keeps everything in its own folder), the Linux AppImage
+   (Ubuntu 22.04 and newer) or the Flatpak.
 2. Run the program.
 3. **ROMs are not included.** On the first start, when no PET ROM set can be loaded, a **ROM setup** window opens. It shows the folder Pet-GPT reads ROMs from. **Download ROMs** fetches them for you from zimmers.net (this needs an internet connection and PowerShell), or use **Open ROM folder** and copy your own ROM files into the per-model sub-folders (the exact file names are listed [below](#roms--your-commodore-rom-dumps-pet-gpt-ships-none)). Then press **Try again**.
 4. Use **File ▸ Load Program / Disk / Tape...** (`Ctrl+O`), or drag a `.prg`, `.d64` or `.tap` file (`.t64`, `.d71`, `.d80`, `.d82` also work) onto the window. A BASIC program starts by itself; for a disk or tape image the title bar tells you what to type next.
@@ -74,9 +92,9 @@ a **bug-fixed HLE disk drive**.
 
 **Version 2.6** — *the one with the features* — fills out the family tree and adds tape:
 
-- **Six machine models** — the **original PET 2001** (BASIC 1, 8 KB), **2001N / 3000**
+- **Five machine models** — the **original PET 2001** (BASIC 1, 8 KB), **2001N / 3000**
   (BASIC 2), **4000 9-inch** (BASIC 4, discrete video), the new **4000 12-inch** (40-column
-  **CRTC**, 60 Hz), the **CBM 8032** (80-column), and the **CBM 8296** (8032 with 64 KB expansion RAM and 4 KB screen memory) — all from **Machine ▸ Model**.
+  **CRTC**, 60 Hz) and the **CBM 8032** (80-column) — all from **Machine ▸ Model**.
 - **TAP cassette playback** — attach a `.tap` to cassette port 1 and drive it from
   **File ▸ Tape** (Play / Stop / Rewind / Eject); the real PET ROM does the loading.
 - **T64 archive loading** — single-program archives load directly; multi-program archives
@@ -95,6 +113,31 @@ a **bug-fixed HLE disk drive**.
   the work area at 4:3, and a choosable start monitor (`-monitor N` / `[video]
   starting_monitor`).
 
+**Version 3.0** — *the one with the CRT* — a new machine, a new look, and a new app around it:
+
+- **CBM 8296** — the sixth model: an 8032 with 64 KB of banked expansion RAM and 4 KB of screen
+  memory, plus the European **8296-D** (50 Hz editor, DIN character ROM).
+- **Save states** — freeze the whole machine and come back to it exactly: `Ctrl+S` / `Ctrl+L`
+  for a quick save and load, or **File ▸ Save State… / Load State…** for any number of
+  `.petstate` files. CPU, memory, PIAs, VIA, CRTC, video and tape position are all saved, so a
+  game, a half-typed BASIC listing or a tape halfway through loading picks up where it was.
+- **CRT monitor controls** — **View ▸ CRT Monitor Settings…** is a live window with every knob:
+  softness, halation, scanlines, contrast, brightness, and the new **phosphor persistence**
+  (afterglow with a fast and a slow tail) and **bloom** (the tube's wide glow, fed by the lit
+  picture and its afterglow). Persistence and bloom are saved per machine; the 8296's long glow
+  was fitted to a video of the real machine.
+- **50 Hz machines** — 50 Hz (European) editor ROMs for the 12-inch 4000, 8032 and 8296, with
+  the host presenting at the emulated frame rate.
+- **Raster-timed video** — discrete-video PETs render at raster timing, and the CRTC models
+  run the MOS 6545 raster counters.
+- **Smooth frame pacing** — a high-resolution timer thread presents frames on time (on Windows,
+  over 99% of frames within 1 ms of the frame period at both 50 and 60 Hz).
+- **.d80 / .d82** (8050 / 8250) disk images, read and write.
+- **Easier start** — a ROM setup window with **Download ROMs**, Help ▸ Quick Start, File ▸ Recent,
+  autorun for BASIC programs, and `.p00`–`.p99` files.
+- **wxWidgets 3.3.4 app on Windows and Linux** with four downloads per release: Windows installer,
+  portable Windows zip, Linux AppImage and Flatpak. Light/dark theme in Help ▸ About.
+
 > ⚠️ **ROMs are not included.** Pet-GPT ships no Commodore ROM images. You must supply your
 > own legally-obtained PET BASIC / EDIT / KERNAL / character ROMs. On a first run without ROMs
 > Pet-GPT shows a **ROM setup** window with the exact folder, a **Download ROMs** button (runs the
@@ -102,6 +145,22 @@ a **bug-fixed HLE disk drive**.
 > set is present, that one starts instead, and models without ROMs are greyed out in **Machine**.
 
 ---
+
+## 🖳 Supported models
+
+All chosen from **Machine ▸ Model**, the command line, or `[machine] basic` in `pet.ini`.
+
+| Model | BASIC | Video | RAM | Refresh | Command line |
+|---|---|---|---|---|---|
+| PET 2001 (1977) | 1 | 40 columns, discrete, original character ROM | 8 KB | 60 Hz | `-pet2001` |
+| PET 2001N / 3000 | 2 | 40 columns, discrete | 4–32 KB | 60 Hz | `-basic2` |
+| PET 4000, 9-inch (4016 / 4032) | 4 | 40 columns, discrete | 4–32 KB | 60 Hz | `-basic4` |
+| PET 4000, 12-inch (4032) | 4 | 40 columns, MOS 6545 CRTC | 4–32 KB | 60 or 50 Hz | `-4032` |
+| CBM 8032 | 4 | 80 columns, MOS 6545 CRTC | 32 KB | 60 or 50 Hz | `-8032` |
+| CBM 8296 / 8296-D | 4 | 80 columns, CRTC, 4 KB screen memory | 32 KB + 64 KB banked | 60 or 50 Hz | `-8296` / `-8296d` |
+
+Disk images: **.d64** (1541), **.d71** (1571), **.d80** (8050), **.d82** (8250), read and write.
+Programs: **.prg**, **.p00–.p99**, **.t64**, and **.tap** cassette images.
 
 ## ✨ Features
 
@@ -112,16 +171,23 @@ a **bug-fixed HLE disk drive**.
 - 🔌 **Rewritten PIA 6520 ×2** — PET keyboard scan, IEEE handshake lines, screen-retrace IRQ.
 - 🔊 **Full CB2 sound** — the VIA shift-register / CB2 line is reconstructed to PCM in real
   time, so the classic PET sound demos (e.g. *Faulty Robots*) play correctly.
-- 🖳 **PET models** — **original 2001 (BASIC 1, 8 KB)**, **2001N/3000 (BASIC 2)**,
-  **4000 9-inch (BASIC 4)**, **4000 12-inch CRTC**, **8032 (80-column)**, and **8296**; the CRTC models
-  use a functional **MOS 6545 CRTC** with CRTC-derived frame timing.
+- 🖳 **Six PET models** — **original 2001 (BASIC 1, 8 KB)**, **2001N/3000 (BASIC 2)**,
+  **4000 9-inch (BASIC 4)**, **4000 12-inch CRTC**, **8032 (80-column)**, and **8296 / 8296-D**
+  (64 KB banked expansion RAM); the CRTC models use a functional **MOS 6545 CRTC** with
+  CRTC-derived frame timing ([table above](#-supported-models)).
 - 📼 **TAP cassette playback** — `.tap` v0/v1 images on cassette port 1, read by the real PET
   ROM at tape speed, with motor control and a **File ▸ Tape** transport.
 - 📦 **T64 archives** — load a program straight into RAM, with a picker for multi-program
   archives.
 - 📺 **Mono CRT shader** — VICE-style horizontal softness + halation glow, **green phosphor**
-  or **black & white**, with beam-overdrive contrast and black-level lift. Live-tunable
-  (F9 / PgUp-PgDn / F8) and saved to `pet.ini`.
+  or **black & white**, with beam-overdrive contrast and black-level lift, scanlines,
+  **phosphor persistence** (afterglow with a slow tail) and **bloom**. Every knob is live in
+  **View ▸ CRT Monitor Settings…** (or F9 / PgUp-PgDn), saved to `pet.ini`; persistence and
+  bloom are kept per machine.
+- 💾 **Save states** — quick save/load or `.petstate` files with the whole machine: CPU,
+  memory, PIAs, VIA, CRTC, video and tape position.
+- ⏱️ **Accurate timing** — raster-timed video, 50 Hz and 60 Hz machines presented at their
+  own frame rate, and a high-resolution frame pacer for smooth scrolling.
 - 🎮 **SNES gamepad support** — an emulated SNES user-port adapter maps a supported native controller to PETSCII-Robots-style games. Toggle in **Machine ▸ SNES Adapter**.
 - 💾 **HLE IEEE-488 disk drive (device 8), fully bug-fixed**
   - Mounts **.d64** (1541, 35-track), **.d71** (1571 double-sided, 70-track), **.d80** (8050, 77-track) **and .d82** (8250 double-sided, 154-track) images —
@@ -422,24 +488,31 @@ handled by the desktop. The PET picture retains its 4:3 aspect ratio.
 
 ```text
 File ─┬─ Load Program/Disk/Tape…   (Ctrl+O)
+      ├─ Recent ▸ last eight files / Clear
       ├─ Eject Disk                (Ctrl+E)
-      ├─ Tape (cassette 1) ▸ Play / Stop / Rewind / Eject Tape
+      ├─ Tape (cassette 1) ▸ Play / Stop / Rewind / Eject
       ├─ Save Screenshot           (F6)
       ├─ Save State… / Load State… (Ctrl+Shift+S / Ctrl+Shift+L)
       ├─ Quick Save / Quick Load State (Ctrl+S / Ctrl+L)
+      ├─ Open Files / ROM / Screenshots / States Folder
       ├─ Reset                     (Ctrl+R)
       └─ Exit
 Machine ─┬─ Pause                    (Ctrl+P / Pause)                   (checkbox)
-         ├─ Model ▸ PET 2001 / PET 2001N/3000 / PET 4000 9-inch / PET 4000 12-inch CRTC / CBM 8032 / CBM 8296   (radio)
+         ├─ Model ▸ PET 2001 / PET 2001-N / PET 4000 / PET 4032 12-inch CRTC / CBM 8032 / CBM 8296   (radio)
          ├─ Memory ▸ 4K / 8K / 16K / 32K                              (radio)
          ├─ 2× Speed                                                  (checkbox)
+         ├─ 50 Hz video (European editor ROM; CRTC models)            (checkbox)
          ├─ Graphics Keyboard    (F12)                                (checkbox)
          ├─ Keyboard Mapping…
          └─ SNES Adapter                                              (checkbox)
-View ─┬─ Scale 1× / 2× / 3× / Fit
-      ├─ CRT Monitor Settings…   (shader enable, green/B&W, and knobs)
-      └─ Fullscreen              (Alt+Enter)
-Help ─── About
+View ─┬─ Scale 1× / 2× / 3× / Fit to Screen
+      ├─ Fullscreen              (F11 / Alt+Enter)
+      ├─ CRT (mono monitor)      (F10)                                (checkbox)
+      ├─ Monitor ▸ Green phosphor / Black & white                     (radio)
+      └─ CRT Monitor Settings…   (every CRT knob, live)
+Help ─┬─ Quick Start…
+      ├─ Support me on Ko-fi…
+      └─ About Pet-GPT…          (theme: system / light / dark)
 ```
 
 Files can also be **drag-and-dropped** onto the window. After loading a BASIC program Pet-GPT

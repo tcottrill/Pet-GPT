@@ -1,6 +1,48 @@
 Pet-GPT - Commodore PET/CBM Emulator
-Changes since 2.7 (not yet released)
-====================================
+Version 3.0 - The one with the CRT!
+===================================
+
+Supported models
+- PET 2001 (BASIC 1), PET 2001N/3000 (BASIC 2), PET 4000 9-inch (BASIC 4),
+  PET 4000 12-inch (40-column CRTC), CBM 8032 (80-column CRTC) and, new,
+  the CBM 8296 / 8296-D.
+
+CBM 8296 (NEW)
+- 64 KB expansion RAM banked at $FFF0 and 4 KB screen memory, 60 Hz by
+  default. The European 8296-D (50 Hz editor, DIN character ROM) is -8296d,
+  or Machine > 50 Hz video. download-roms.ps1 fetches the 8296 set.
+
+CRT monitor controls (NEW)
+- View > CRT Monitor Settings... is a live window with every CRT knob:
+  horizontal and vertical blur, halation and its radius, scanlines,
+  contrast, brightness, persistence, decay time, tail amount, tail decay,
+  bloom, bloom spread, bloom tail and bloom core, plus green phosphor or
+  black and white. Restore Defaults puts them back.
+- Phosphor persistence: afterglow with a fast part and a slow tail. The
+  8296's long glow was fitted to a video of the real machine; the others
+  start from settings tuned on a PET 4032.
+- Bloom: the tube's wide glow, fed by the lit picture plus its afterglow,
+  so the haze grows as more of the screen is lit. Bloom 0 turns it off.
+- Persistence and bloom are saved per machine in pet.ini.
+
+Save states (NEW)
+- File > Save State / Load State (Ctrl+Shift+S / Ctrl+Shift+L) and Quick
+  Save / Quick Load (Ctrl+S / Ctrl+L) to .petstate files: CPU, memory, PIAs,
+  VIA, CRTC, video and tape position. ROMs and disk/tape images are
+  referenced, not stored; the disk drive restarts idle.
+
+Timing and video
+- 50 Hz (European) editor ROMs for the 12-inch 4000, 8032 and 8296
+  (-50hz / -60hz), and the window presents at the emulated frame rate.
+- Discrete-video PETs render at raster timing; the CRTC models run the
+  MOS 6545 raster counters.
+- Smooth frame pacing: a high-resolution timer thread presents each frame
+  on time. On Windows, frames within 1 ms of the frame period went from
+  29% to 99.5% at 60 Hz and from 2% to 99.8% at 50 Hz.
+
+Disk
+- IEEE lines float high when software clears the PIA control registers, so
+  it no longer hangs the kernal.
 
 Behaviour change
 - Escape no longer quits Pet-GPT. In fullscreen it leaves fullscreen; in a

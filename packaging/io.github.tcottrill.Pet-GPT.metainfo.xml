@@ -48,6 +48,14 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="3.0" date="2026-12-01">
+      <description>
+        <p>The CBM 8296, save states, CRT phosphor persistence and adjustable
+        bloom with a live CRT settings window, 50 Hz machines, .d80/.d82 disk
+        images, raster-timed video, steadier frame pacing, a ROM setup window,
+        and a Windows installer, portable zip, AppImage and Flatpak.</p>
+      </description>
+    </release>
     <release version="2.7" date="2026-11-08">
       <description>
         <p>Pause and PNG screenshots, stable monitor selection on Windows, a
