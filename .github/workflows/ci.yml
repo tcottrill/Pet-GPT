@@ -29,7 +29,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B build/core -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DPET_BUILD_GUI=OFF
       - name: Build
-        run: cmake --build build/core --config Release --parallel
+        run: cmake --build build/core --config Release --parallel 4
       - name: Test
         run: ctest --test-dir build/core -C Release --output-on-failure
 
@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # Package list from README.md (Linux build) plus the Mesa DRI
+      # Package list from docs/porting.md (Linux build) plus the Mesa DRI
       # driver so the GL tests can create a context under Xvfb.
       - name: Install Linux build packages
         if: runner.os == 'Linux'
@@ -65,8 +65,11 @@ jobs:
 
       - name: Configure
         run: cmake -S . -B build/ci -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      # Give --parallel a job count. With no number, CMake passes a bare -j to
+      # make on Linux, which starts every wxWidgets compile at once and runs
+      # the runner out of memory (cc1 killed, then the runner shuts down).
       - name: Build
-        run: cmake --build build/ci --config Release --parallel
+        run: cmake --build build/ci --config Release --parallel 4
 
       - name: Test (Windows)
         if: runner.os == 'Windows'
